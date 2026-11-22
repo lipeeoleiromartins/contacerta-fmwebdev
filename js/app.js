@@ -32,6 +32,40 @@ function criarBannerCookies() {
     });
 }
 
+// --- MAPA DE ROTAS DAS CALCULADORAS ---
+const ROTAS_CALCULADORAS = {
+  "horas-extras": {
+    categoria: "Trabalhista",
+    nome: "Horas Extras e Noturno",
+  },
+  "salario-liquido": {
+    categoria: "Financeiro",
+    nome: "Salário Líquido",
+  },
+  "ferias-proporcionais": {
+    categoria: "Trabalhista",
+    nome: "Férias Proporcionais",
+  },
+  "rescisao-clt": {
+    categoria: "Trabalhista",
+    nome: "Rescisão CLT",
+  },
+  "decimo-terceiro": {
+    categoria: "Trabalhista",
+    nome: "13º Salário",
+  },
+};
+
+function obterCalculadoraAtual() {
+  const caminho = window.location.pathname;
+  for (const chave in ROTAS_CALCULADORAS) {
+    if (caminho.includes(chave)) {
+      return ROTAS_CALCULADORAS[chave];
+    }
+  }
+  return null;
+}
+
 // --- 2. HISTÓRICO LOCAL (LOCALSTORAGE) ---
 function salvarNoHistorico(nomeCalculadora, resumo) {
   let historico =
@@ -49,7 +83,7 @@ function salvarNoHistorico(nomeCalculadora, resumo) {
   };
 
   historico.unshift(novoRegistro);
-  if (historico.length > 5) historico.pop();
+  if (historico.length > 20) historico.pop();
 
   localStorage.setItem("contacerta_historico", JSON.stringify(historico));
   atualizarExibicaoHistorico();
@@ -59,11 +93,21 @@ function atualizarExibicaoHistorico() {
   const container = document.getElementById("historico-recente");
   if (!container) return;
 
+  const calculadoraAtual = obterCalculadoraAtual();
   let historico =
     JSON.parse(localStorage.getItem("contacerta_historico")) || [];
+
+  if (calculadoraAtual) {
+    historico = historico.filter(
+      (item) => item.ferramenta === calculadoraAtual.nome,
+    );
+  }
+
+  historico = historico.slice(0, 5);
+
   if (historico.length === 0) {
     container.innerHTML =
-      '<p class="text-xs text-slate-400 italic">Nenhuma simulação recente neste navegador.</p>';
+      '<p class="text-xs text-slate-400 italic">Nenhuma simulação recente nesta calculadora.</p>';
     return;
   }
 
@@ -71,12 +115,12 @@ function atualizarExibicaoHistorico() {
     '<h4 class="font-bold text-xs text-slate-700 uppercase tracking-wider mb-2">Suas Últimas Simulações</h4><ul class="space-y-2 text-xs">';
   historico.forEach((item) => {
     html += `
-            <li class="bg-slate-50 p-2.5 rounded border border-slate-200 flex justify-between items-center">
+            <li class="bg-slate-50 p-2.5 rounded border border-slate-200 flex justify-between items-center gap-2">
                 <div>
                     <span class="font-semibold text-blue-700">${item.ferramenta}</span>
                     <p class="text-slate-600 font-medium mt-0.5">${item.resumo}</p>
                 </div>
-                <span class="text-[10px] text-slate-400">${item.data}</span>
+                <span class="text-[10px] text-slate-400 whitespace-nowrap">${item.data}</span>
             </li>
         `;
   });
@@ -86,33 +130,10 @@ function atualizarExibicaoHistorico() {
 
 // --- 3. BREADCRUMBS (TRILHA DE NAVEGAÇÃO SEO) ---
 function inserirBreadcrumbs() {
-  const caminho = window.location.pathname;
   const main = document.querySelector("main");
   if (!main) return;
 
-  const rotas = {
-    "horas-extras": {
-      categoria: "Trabalhista",
-      nome: "Horas Extras e Noturno",
-    },
-    "salario-liquido": { categoria: "Financeiro", nome: "Salário Líquido" },
-    "ferias-proporcionais": {
-      categoria: "Trabalhista",
-      nome: "Férias Proporcionais",
-    },
-    "rescisao-clt": { categoria: "Trabalhista", nome: "Rescisão CLT" },
-    "decimo-terceiro": { categoria: "Trabalhista", nome: "13º Salário" },
-  };
-
-  let paginaAtual = null;
-  for (const chave in rotas) {
-    if (caminho.includes(chave)) {
-      paginaAtual = rotas[chave];
-      break;
-    }
-  }
-
-  // Só insere se estiver em uma das 5 calculadoras
+  const paginaAtual = obterCalculadoraAtual();
   if (!paginaAtual) return;
 
   const nav = document.createElement("nav");
