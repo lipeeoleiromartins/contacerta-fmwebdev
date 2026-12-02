@@ -42,11 +42,12 @@ if (formRescisao) {
     const saldoSalario = (salarioBruto / 30) * diasSaldo;
 
     // 2. Aviso Prévio (30 dias + 3 dias por ano trabalhado, máx 90 dias)
-    let diasAviso = 30;
+    const avisoBase = Math.min(90, 30 + anosEmpresa * 3);
+    let diasAviso = 0;
     if (motivo === "sem-justa-causa") {
-      diasAviso = Math.min(90, 30 + anosEmpresa * 3);
-    } else if (motivo === "pedido-demissao" || motivo === "justa-causa") {
-      diasAviso = 0;
+      diasAviso = avisoBase;
+    } else if (motivo === "acordo") {
+      diasAviso = avisoBase / 2;
     }
     const valorAviso = (salarioBruto / 30) * diasAviso;
 
@@ -54,30 +55,23 @@ if (formRescisao) {
     let decimoProporcional = (salarioBruto / 12) * mesesTrabAno;
     if (motivo === "justa-causa") decimoProporcional = 0;
 
-    // 4. Férias Proporcionales + 1/3
+    // 4. Férias Proporcionais + 1/3
     let feriasProp = (salarioBruto / 12) * mesesTrabAno;
     feriasProp += feriasProp / 3;
     if (motivo === "justa-causa") feriasProp = 0;
 
-    // 5. Multa do FGTS (8% ao mês aproximado + multa rescisória de 40% ou 20%)
+    // 5. Multa do FGTS (estimativa pedagógica: 8% ao mês + 40% ou 20%)
     let percentualMulta = 0;
     if (motivo === "sem-justa-causa") percentualMulta = 0.4;
     if (motivo === "acordo") percentualMulta = 0.2;
 
-    // Estimativa de saldo FGTS acumulado (aproximação pedagógica: 8% do salário por mês trabalhado total)
     const mesesTotaisEstimados = anosEmpresa * 12 + mesesTrabAno;
     const fgtsAcumulado =
       salarioBruto * 0.08 * Math.max(1, mesesTotaisEstimados);
     const multaFgts = fgtsAcumulado * percentualMulta;
 
     const totalRescisao =
-      saldoSalario +
-      (motivo !== "pedido-demissao" && motivo !== "justa-causa"
-        ? valorAviso
-        : 0) +
-      decimoProporcional +
-      feriasProp +
-      multaFgts;
+      saldoSalario + valorAviso + decimoProporcional + feriasProp + multaFgts;
 
     const formatarMoeda = (valor) =>
       valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -109,18 +103,36 @@ if (formRescisao) {
 }
 
 function copiarResumo() {
-  const total = document.getElementById("res-total").textContent;
-  const texto = `📋 *Simulação de Rescisão CLT (ContaCerta - FM WebDev)*\n✅ *Total Estimado: ${total}*`;
+  const totalEl = document.getElementById("res-total");
+  const btn = document.getElementById("btn-copiar");
+  if (!totalEl || !btn) return;
 
-  navigator.clipboard.writeText(texto).then(() => {
-    const btn = document.getElementById("btn-copiar");
-    const original = btn.textContent;
+  const total = totalEl.textContent;
+  const texto = `📋 *Simulação de Rescisão CLT (ContaCerta - FM WebDev)*\n✅ *Total Estimado: ${total}*`;
+  const original = btn.textContent;
+
+  const feedbackCopiado = () => {
     btn.textContent = "Copiado! ✓";
-    setTimeout(() => (btn.textContent = original), 2000);
-  });
+    setTimeout(() => {
+      btn.textContent = original;
+    }, 2000);
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard
+      .writeText(texto)
+      .then(feedbackCopiado)
+      .catch(() => {
+        alert("Não foi possível copiar automaticamente.");
+      });
+  } else {
+    alert("Cópia automática não suportada neste navegador.");
+  }
 }
 
 function limparFormulario() {
-  document.getElementById("form-rescisao").reset();
-  document.getElementById("card-resultado").classList.add("hidden");
+  const form = document.getElementById("form-rescisao");
+  const cardResultado = document.getElementById("card-resultado");
+  if (form) form.reset();
+  if (cardResultado) cardResultado.classList.add("hidden");
 }

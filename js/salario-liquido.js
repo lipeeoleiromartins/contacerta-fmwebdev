@@ -1,6 +1,8 @@
 // Máscaras de moeda brasileira para Salário Bruto e Outros Descontos
 function aplicarMascaraMoeda(idInput) {
   const input = document.getElementById(idInput);
+  if (!input) return;
+
   input.addEventListener("input", function (e) {
     let valor = e.target.value.replace(/\D/g, "");
     if (valor === "") {
@@ -22,8 +24,9 @@ function lerMoeda(texto) {
   return parseFloat(texto.replace(/\./g, "").replace(",", ".")) || 0;
 }
 
-// Cálculo Progressivo do INSS
+// Cálculo progressivo estimado do INSS
 function calcularINSS(salario) {
+  if (salario <= 0) return 0;
   let inss = 0;
   const faixas = [
     { limite: 1518.0, aliquota: 0.075 },
@@ -45,8 +48,9 @@ function calcularINSS(salario) {
   return inss;
 }
 
-// Cálculo do IRRF
+// Cálculo estimado do IRRF
 function calcularIRRF(salarioBruto, inss, dependentes) {
+  if (salarioBruto <= 0) return 0;
   const deducaoPorDependente = 189.59;
   const deducoesLegais = inss + dependentes * deducaoPorDependente;
   const descontoSimplificado = 607.2;
@@ -61,9 +65,9 @@ function calcularIRRF(salarioBruto, inss, dependentes) {
   return baseCalculo * 0.275 - 908.73;
 }
 
-document
-  .getElementById("form-salario-liquido")
-  .addEventListener("submit", function (e) {
+const formSalario = document.getElementById("form-salario-liquido");
+if (formSalario) {
+  formSalario.addEventListener("submit", function (e) {
     e.preventDefault();
 
     const salarioBruto = lerMoeda(document.getElementById("salario").value);
@@ -116,21 +120,41 @@ document
       );
     }
   });
+}
 
 function copiarResumo() {
-  const bruto = document.getElementById("res-bruto").textContent;
-  const liquido = document.getElementById("res-liquido").textContent;
-  const texto = `💰 *Salário Líquido (ContaCerta - FM WebDev)*\n• Bruto: ${bruto}\n✅ *Líquido: ${liquido}*`;
+  const brutoEl = document.getElementById("res-bruto");
+  const liquidoEl = document.getElementById("res-liquido");
+  const btn = document.getElementById("btn-copiar");
+  if (!brutoEl || !liquidoEl || !btn) return;
 
-  navigator.clipboard.writeText(texto).then(() => {
-    const btn = document.getElementById("btn-copiar");
-    const textoOriginal = btn.textContent;
+  const bruto = brutoEl.textContent;
+  const liquido = liquidoEl.textContent;
+  const texto = `💰 *Salário Líquido (ContaCerta - FM WebDev)*\n• Bruto: ${bruto}\n✅ *Líquido: ${liquido}*`;
+  const textoOriginal = btn.textContent;
+
+  const feedbackCopiado = () => {
     btn.textContent = "Copiado! ✓";
-    setTimeout(() => (btn.textContent = textoOriginal), 2000);
-  });
+    setTimeout(() => {
+      btn.textContent = textoOriginal;
+    }, 2000);
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard
+      .writeText(texto)
+      .then(feedbackCopiado)
+      .catch(() => {
+        alert("Não foi possível copiar automaticamente.");
+      });
+  } else {
+    alert("Cópia automática não suportada neste navegador.");
+  }
 }
 
 function limparFormulario() {
-  document.getElementById("form-salario-liquido").reset();
-  document.getElementById("card-resultado").classList.add("hidden");
+  const form = document.getElementById("form-salario-liquido");
+  const cardResultado = document.getElementById("card-resultado");
+  if (form) form.reset();
+  if (cardResultado) cardResultado.classList.add("hidden");
 }

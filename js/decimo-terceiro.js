@@ -19,7 +19,7 @@ function lerMoeda(texto) {
   return parseFloat(texto.replace(/\./g, "").replace(",", ".")) || 0;
 }
 
-// Cálculo do INSS
+// Cálculo estimado do INSS por faixas
 function calcularINSS(base) {
   if (base <= 0) return 0;
   let inss = 0;
@@ -64,6 +64,7 @@ if (formDecimo) {
 
     // 2ª Parcela (O restante bruto menos INSS e IRRF incidentes sobre o total)
     const inss = calcularINSS(valorBrutoTotal);
+
     // IRRF simplificado sobre 13º (tributação exclusiva na fonte)
     let irrf = 0;
     const baseIR = valorBrutoTotal - inss;
@@ -106,18 +107,36 @@ if (formDecimo) {
 }
 
 function copiarResumo() {
-  const liquido = document.getElementById("res-liquido").textContent;
-  const texto = `🎁 *Cálculo de 13º Salário (ContaCerta - FM WebDev)*\n✅ *Total Líquido: ${liquido}*`;
+  const liquidoEl = document.getElementById("res-liquido");
+  const btn = document.getElementById("btn-copiar");
+  if (!liquidoEl || !btn) return;
 
-  navigator.clipboard.writeText(texto).then(() => {
-    const btn = document.getElementById("btn-copiar");
-    const original = btn.textContent;
+  const liquido = liquidoEl.textContent;
+  const texto = `🎁 *Cálculo de 13º Salário (ContaCerta - FM WebDev)*\n✅ *Total Líquido: ${liquido}*`;
+  const original = btn.textContent;
+
+  const feedbackCopiado = () => {
     btn.textContent = "Copiado! ✓";
-    setTimeout(() => (btn.textContent = original), 2000);
-  });
+    setTimeout(() => {
+      btn.textContent = original;
+    }, 2000);
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard
+      .writeText(texto)
+      .then(feedbackCopiado)
+      .catch(() => {
+        alert("Não foi possível copiar automaticamente.");
+      });
+  } else {
+    alert("Cópia automática não suportada neste navegador.");
+  }
 }
 
 function limparFormulario() {
-  document.getElementById("form-decimo").reset();
-  document.getElementById("card-resultado").classList.add("hidden");
+  const form = document.getElementById("form-decimo");
+  const cardResultado = document.getElementById("card-resultado");
+  if (form) form.reset();
+  if (cardResultado) cardResultado.classList.add("hidden");
 }

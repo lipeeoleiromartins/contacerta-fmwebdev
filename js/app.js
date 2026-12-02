@@ -66,10 +66,18 @@ function obterCalculadoraAtual() {
   return null;
 }
 
+function lerHistoricoSeguro() {
+  try {
+    const dados = JSON.parse(localStorage.getItem("contacerta_historico"));
+    return Array.isArray(dados) ? dados : [];
+  } catch (e) {
+    return [];
+  }
+}
+
 // --- 2. HISTÓRICO LOCAL (LOCALSTORAGE) ---
 function salvarNoHistorico(nomeCalculadora, resumo) {
-  let historico =
-    JSON.parse(localStorage.getItem("contacerta_historico")) || [];
+  const historico = lerHistoricoSeguro();
   const novoRegistro = {
     ferramenta: nomeCalculadora,
     resumo: resumo,
@@ -94,8 +102,7 @@ function atualizarExibicaoHistorico() {
   if (!container) return;
 
   const calculadoraAtual = obterCalculadoraAtual();
-  let historico =
-    JSON.parse(localStorage.getItem("contacerta_historico")) || [];
+  let historico = lerHistoricoSeguro();
 
   if (calculadoraAtual) {
     historico = historico.filter(

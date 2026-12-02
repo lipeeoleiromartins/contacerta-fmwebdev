@@ -20,7 +20,7 @@ function lerMoeda(texto) {
   return parseFloat(texto.replace(/\./g, "").replace(",", ".")) || 0;
 }
 
-// Cálculo progressivo do INSS
+// Cálculo progressivo estimado do INSS
 function calcularINSS(baseCalculo) {
   if (baseCalculo <= 0) return 0;
   let inss = 0;
@@ -44,7 +44,7 @@ function calcularINSS(baseCalculo) {
   return inss;
 }
 
-// Cálculo do IRRF
+// Cálculo estimado do IRRF
 function calcularIRRF(baseTributavel, inss, dependentes) {
   if (baseTributavel <= 0) return 0;
   const deducaoPorDependente = 189.59;
@@ -95,7 +95,7 @@ if (formFerias) {
 
     const brutoGeral = totalBrutoFerias + totalBrutoAbono;
 
-    // 4. Descontos oficiais (INSS e IRRF incidem sobre as férias normais + 1/3, o abono é isento)
+    // 4. Descontos estimados (INSS e IRRF incidem sobre as férias normais + 1/3; o abono é isento)
     const baseTributavel = totalBrutoFerias;
     const descontoINSS = calcularINSS(baseTributavel);
     const descontoIRRF = Math.max(
@@ -138,18 +138,36 @@ if (formFerias) {
 }
 
 function copiarResumo() {
-  const liquido = document.getElementById("res-liquido").textContent;
-  const texto = `🌴 *Cálculo de Férias (ContaCerta - FM WebDev)*\n✅ *Valor Líquido a Receber: ${liquido}*`;
+  const liquidoEl = document.getElementById("res-liquido");
+  const btn = document.getElementById("btn-copiar");
+  if (!liquidoEl || !btn) return;
 
-  navigator.clipboard.writeText(texto).then(() => {
-    const btn = document.getElementById("btn-copiar");
-    const original = btn.textContent;
+  const liquido = liquidoEl.textContent;
+  const texto = `🌴 *Cálculo de Férias (ContaCerta - FM WebDev)*\n✅ *Valor Líquido a Receber: ${liquido}*`;
+  const original = btn.textContent;
+
+  const feedbackCopiado = () => {
     btn.textContent = "Copiado! ✓";
-    setTimeout(() => (btn.textContent = original), 2000);
-  });
+    setTimeout(() => {
+      btn.textContent = original;
+    }, 2000);
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard
+      .writeText(texto)
+      .then(feedbackCopiado)
+      .catch(() => {
+        alert("Não foi possível copiar automaticamente.");
+      });
+  } else {
+    alert("Cópia automática não suportada neste navegador.");
+  }
 }
 
 function limparFormulario() {
-  document.getElementById("form-ferias").reset();
-  document.getElementById("card-resultado").classList.add("hidden");
+  const form = document.getElementById("form-ferias");
+  const cardResultado = document.getElementById("card-resultado");
+  if (form) form.reset();
+  if (cardResultado) cardResultado.classList.add("hidden");
 }
